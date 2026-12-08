@@ -18,6 +18,8 @@ public class Bed extends BaseEntity {
 
     public static final String STATUS_FREE = "空闲";
     public static final String STATUS_OCCUPIED = "占用";
+    /** 患者出院后床位进入待消毒状态，完成消毒后转回空闲 */
+    public static final String STATUS_CLEANING = "待消毒";
 
     @Column(nullable = false, unique = true, length = 20)
     private String bedNo;

@@ -21,7 +21,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/patients")
@@ -71,5 +73,21 @@ public class PatientController {
     public ApiResponse<Void> delete(@PathVariable Long id) {
         patientService.delete(id);
         return ApiResponse.ok();
+    }
+
+    /**
+     * 办理出院归档：患者转「已出院」、床位转「待消毒」，评估/治疗记录保留。
+     * 请求体可选：{"dischargeDate": "2026-12-09"}，缺省为当天。
+     */
+    @PostMapping("/{id}/discharge")
+    @PreAuthorize(SecurityExpressions.WRITE_BASE)
+    @AuditLog(module = "患者管理", action = "出院归档")
+    public ApiResponse<Patient> discharge(@PathVariable Long id,
+                                          @RequestBody(required = false) Map<String, String> body) {
+        LocalDate dischargeDate = null;
+        if (body != null && body.get("dischargeDate") != null && !body.get("dischargeDate").isBlank()) {
+            dischargeDate = LocalDate.parse(body.get("dischargeDate").trim());
+        }
+        return ApiResponse.ok(patientService.discharge(id, dischargeDate));
     }
 }

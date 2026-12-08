@@ -61,8 +61,11 @@ public class BedService {
         if (patient.getBed() != null && patient.getBed().getId().equals(bedId)) {
             return bed;
         }
-        if (Bed.STATUS_OCCUPIED.equals(bed.getStatus())) {
-            throw new BusinessException("床位 " + bed.getBedNo() + " 已被占用，无法分配");
+        if (patient.isDischarged()) {
+            throw new BusinessException("该患者已出院，不能再分配床位");
+        }
+        if (!Bed.STATUS_FREE.equals(bed.getStatus())) {
+            throw new BusinessException("床位 " + bed.getBedNo() + " 当前为「" + bed.getStatus() + "」，无法分配");
         }
         if (patient.getBed() != null) {
             patient.getBed().setStatus(Bed.STATUS_FREE);
@@ -76,10 +79,27 @@ public class BedService {
     @Transactional
     public Bed release(Long bedId) {
         Bed bed = get(bedId);
+        if (Bed.STATUS_CLEANING.equals(bed.getStatus())) {
+            throw new BusinessException("床位 " + bed.getBedNo() + " 待消毒，请使用「完成消毒」");
+        }
         patientRepository.findByBedId(bedId).ifPresent(patient -> {
             patient.setBed(null);
             patientRepository.save(patient);
         });
+        bed.setStatus(Bed.STATUS_FREE);
+        return bedRepository.save(bed);
+    }
+
+    /** 完成消毒：待消毒 -> 空闲 */
+    @Transactional
+    public Bed finishCleaning(Long bedId) {
+        Bed bed = get(bedId);
+        if (!Bed.STATUS_CLEANING.equals(bed.getStatus())) {
+            throw new BusinessException("床位 " + bed.getBedNo() + " 当前不是待消毒状态");
+        }
+        if (patientRepository.existsByBedId(bedId)) {
+            throw new BusinessException("床位 " + bed.getBedNo() + " 上仍有病人，无法转为空闲");
+        }
         bed.setStatus(Bed.STATUS_FREE);
         return bedRepository.save(bed);
     }

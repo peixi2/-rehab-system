@@ -21,6 +21,9 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class Patient extends BaseEntity {
 
+    public static final String STATUS_ADMITTED = "在院";
+    public static final String STATUS_DISCHARGED = "已出院";
+
     @Column(nullable = false, length = 50)
     private String name;
 
@@ -37,6 +40,13 @@ public class Patient extends BaseEntity {
 
     private LocalDate admissionDate;
 
+    /** 在院 / 已出院；历史数据为 null 时按在院处理 */
+    @Column(length = 16)
+    private String status = STATUS_ADMITTED;
+
+    /** 办理出院归档的日期 */
+    private LocalDate dischargeDate;
+
     @ManyToOne
     @JoinColumn(name = "doctor_id")
     private Doctor doctor;
@@ -44,4 +54,8 @@ public class Patient extends BaseEntity {
     @OneToOne
     @JoinColumn(name = "bed_id", unique = true)
     private Bed bed;
+
+    public boolean isDischarged() {
+        return STATUS_DISCHARGED.equals(status);
+    }
 }

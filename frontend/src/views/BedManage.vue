@@ -10,16 +10,17 @@
       <el-table-column prop="roomNo" label="病房号" width="100" />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
-          <el-tag :type="row.status === '空闲' ? 'success' : 'danger'">{{ row.status }}</el-tag>
+          <el-tag :type="statusType(row.status)">{{ row.status }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="createTime" label="录入时间" width="150">
         <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="230" fixed="right">
+      <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
           <el-button v-if="row.status === '空闲'" size="small" type="success" @click="openAssign(row)">分配病人</el-button>
-          <el-button v-else size="small" type="warning" @click="release(row)">退床</el-button>
+          <el-button v-else-if="row.status === '占用'" size="small" type="warning" @click="release(row)">退床</el-button>
+          <el-button v-else size="small" type="primary" @click="finishCleaning(row)">完成消毒</el-button>
           <el-button size="small" @click="openDialog(row)">编辑</el-button>
           <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
         </template>
@@ -81,6 +82,12 @@ const filteredList = computed(() => {
 
 function formatTime(t) {
   return t ? t.replace('T', ' ').substring(0, 16) : ''
+}
+
+function statusType(status) {
+  if (status === '空闲') return 'success'
+  if (status === '待消毒') return 'warning'
+  return 'danger'
 }
 
 async function load() {
@@ -151,6 +158,19 @@ async function release(row) {
   try {
     await request.post(`/beds/${row.id}/release`)
     ElMessage.success('退床成功')
+    load()
+  } catch {}
+}
+
+async function finishCleaning(row) {
+  try {
+    await ElMessageBox.confirm(`确认「${row.bedNo}」已完成消毒并恢复为空闲吗？`, '完成消毒', { type: 'info' })
+  } catch {
+    return
+  }
+  try {
+    await request.post(`/beds/${row.id}/finish-cleaning`)
+    ElMessage.success('床位已恢复空闲')
     load()
   } catch {}
 }

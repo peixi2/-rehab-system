@@ -20,8 +20,15 @@
         </template>
       </el-table-column>
       <el-table-column prop="admissionDate" label="入院日期" width="110" />
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
+          <el-tag :type="row.status === '已出院' ? 'info' : 'success'">{{ row.status || '在院' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="dischargeDate" label="出院日期" width="110" />
+      <el-table-column label="操作" width="230" fixed="right">
+        <template #default="{ row }">
+          <el-button v-if="row.status !== '已出院'" size="small" type="warning" @click="discharge(row)">办理出院</el-button>
           <el-button size="small" @click="openDialog(row)">编辑</el-button>
           <el-button size="small" type="danger" @click="remove(row)">删除</el-button>
         </template>
@@ -149,6 +156,24 @@ async function remove(row) {
   try {
     await request.delete(`/patients/${row.id}`)
     ElMessage.success('删除成功')
+    load()
+    loadOptions()
+  } catch {}
+}
+
+async function discharge(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定为「${row.name}」办理出院吗？\n床位将转为「待消毒」，评估/治疗记录会保留。`,
+      '办理出院',
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await request.post(`/patients/${row.id}/discharge`, {})
+    ElMessage.success('出院办理成功')
     load()
     loadOptions()
   } catch {}

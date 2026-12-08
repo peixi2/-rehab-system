@@ -10,3 +10,5 @@ target/
 
 node_modules/
 frontend/dist/
+
+h2data/

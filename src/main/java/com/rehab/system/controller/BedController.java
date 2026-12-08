@@ -71,4 +71,12 @@ public class BedController {
     public ApiResponse<Bed> release(@PathVariable Long id) {
         return ApiResponse.ok(bedService.release(id));
     }
+
+    /** 完成消毒：待消毒 -> 空闲 */
+    @PostMapping("/{id}/finish-cleaning")
+    @PreAuthorize(SecurityExpressions.WRITE_BASE)
+    @AuditLog(module = "床位管理", action = "完成消毒")
+    public ApiResponse<Bed> finishCleaning(@PathVariable Long id) {
+        return ApiResponse.ok(bedService.finishCleaning(id));
+    }
 }

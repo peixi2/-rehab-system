@@ -11,6 +11,8 @@ public interface TreatmentRecordRepository extends JpaRepository<TreatmentRecord
 
     boolean existsByPatientId(Long patientId);
 
+    boolean existsByPatientIdAndStatus(Long patientId, String status);
+
     void deleteByPatientId(Long patientId);
 
     List<TreatmentRecord> findByPatientIdOrderByStartDateDesc(Long patientId);
